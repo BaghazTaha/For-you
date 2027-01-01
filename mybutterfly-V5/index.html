@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A little something for you</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff1ea;font:400 1.2rem/1.5 "Cormorant Garamond",Georgia,serif;text-align:center}
+#night{transition:opacity 4s;opacity:0;background:linear-gradient(#150820,#3d1236 55%,#8a2d4e 82%,#2a0c1e)}
+#beam{opacity:0;transition:opacity 1.2s;background:conic-gradient(from 155deg at 50% -8%,transparent,#fff3d64d 15deg,#fff3d680 25deg,#fff3d64d 35deg,transparent 50deg)}
+.night #night,.beam #beam{opacity:1}
+#flies{transition:opacity 4s}.night #flies{opacity:0}
+#stage{position:fixed;inset:0;width:100%;height:100%}
+.layer{position:fixed;inset:0;pointer-events:none}
+#glow{background:radial-gradient(circle at 50% 52%,#ffffff30,#ffffff0a 28%,transparent 55%);transition:opacity 4s,transform 6s}
+.hugged #glow{transform:scale(1.35)}
+.dot{position:absolute;width:3px;height:3px;border-radius:9px;background:#fff;box-shadow:0 0 9px 2px #fff8;animation:tw 4s infinite alternate}
+@keyframes tw{from{opacity:.1}to{opacity:.8;transform:translateY(-22px)}}
+.fly{position:absolute;left:0;top:0;width:44px;filter:drop-shadow(0 0 6px #fff9)}
+.fly svg{display:block;width:100%;animation:flap .5s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleX(.25)}}
+#open{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;transition:opacity 2s,visibility 2s}
+#open.gone{opacity:0;visibility:hidden}
+h1{font-weight:300;font-size:clamp(2rem,7vw,3.4rem)}
+.song{font-style:italic;color:#aaa}
+button{font:inherit;color:#eee;background:#000a;border:1px solid #fff5;border-radius:99px;padding:.4em 1.2em;cursor:pointer}
+button:hover{box-shadow:0 0 25px #fff6}
+button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#start{color:#4a0d22!important;width:112px;height:112px;margin-top:14px;font-size:1.25rem;letter-spacing:.05em;background:linear-gradient(145deg,#fff,#ffb3c1);color:#000;box-shadow:0 0 50px #fff5}
+#start.wide{width:auto;height:auto;border-radius:99px}
+#help{max-width:26em;font-size:1rem}
+#env{position:fixed;left:50%;top:9vh;white-space:nowrap;translate:-50%;z-index:2;font-size:1.2rem;border-radius:14px;padding:.6em 1.4em;animation:pulse 1.4s infinite alternate}
+#env b{display:block;font-size:3.5rem;line-height:1.1}
+@keyframes pulse{to{transform:scale(1.07)}}
+#msg{position:fixed;left:14px;right:14px;top:calc(2vh + env(safe-area-inset-top));max-width:560px;max-height:calc(100% - 150px);overflow-y:auto;margin:auto;z-index:2;padding:22px 20px;background:#fff6ec;color:#4a1426;border-radius:8px;box-shadow:0 12px 50px #000a;font-style:italic;font-weight:500;font-size:1.25rem;line-height:1.5;white-space:pre-wrap}
+#replay{position:fixed;bottom:calc(72px + env(safe-area-inset-bottom));left:50%;translate:-50%;z-index:2;white-space:nowrap}
+#ctl{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:2;display:flex;gap:8px;font-size:1rem}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="night" class="layer"></div><div id="beam" class="layer"></div><div id="glow" class="layer"></div><div id="dots" class="layer" aria-hidden="true"></div>
+
+<canvas id="stage" role="img" aria-label="A boy and a girl run to each other and hug, then roses fall"></canvas>
+<div id="flies" class="layer" aria-hidden="true"></div>
+
+<main id="open">
+<h1>A little something for you...</h1>
+<p>Before you enter, let the music play ♡</p>
+<button id="start">PLAY</button>
+<p class="song">Ghnyatna ♡</p>
+<p id="help" role="alert" hidden></p>
+</main>
+
+<button id="env" hidden><b>💌</b>Klma mn 9elbi lik ♡</button>
+<div id="msg" hidden></div>
+<button id="replay" hidden>Replay</button>
+<div id="ctl" hidden><button id="pp">Pause</button><button id="mu">Mute</button></div>
+<audio id="song" src="audio.m4a" preload="auto" loop></audio>
+
+<script>
+const $=s=>document.querySelector(s),body=document.body,a=$('#song'),still=matchMedia('(prefers-reduced-motion:reduce)');
+for(let i=0;i<45;i++){const d=document.createElement('i');d.className='dot';d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*8}s;scale:${.3+Math.random()}`;$('#dots').append(d)}
+
+const wing='<path d="M30 25C22 2 1 0 3 16S17 30 30 27C12 28 9 46 19 46S29 36 30 29"/>';
+const flies=[...Array(7)].map((_,i)=>{const e=document.createElement('div');e.className='fly';
+ e.innerHTML=`<svg viewBox="0 0 60 50" fill="#e9eaf0" fill-opacity=".85" stroke="#fff">${wing}<g transform="matrix(-1 0 0 1 60 0)">${wing}</g><path d="M30 18v22M30 18l-5-9M30 18l5-9" fill="none"/></svg>`;
+ const depth=.35+(i*37%100)/100;e.style.opacity=Math.min(1,depth);e.style.filter=depth<.6?'blur(1.5px)':'';
+ e.firstChild.style.animationDuration=(.35+i%5*.07)+'s';$('#flies').append(e);
+ return{e,depth,p:i*2.4,v:.07+(i%4)*.022,cx:(i*61%100)/100,cy:(i*43%100)/100}});
+let began=0;
+function fly(t){const s=t/1000,W=innerWidth,H=innerHeight,story=began?Math.min(1,(t-began)/4000):0;
+ flies.forEach((f,i)=>{const m=still.matches?0:s*f.v+f.p;
+  const x=f.cx*W+Math.sin(m*1.7+f.p)*W*.22,y=f.cy*H+Math.sin(m*2.9)*H*.12+Math.cos(m*7)*14;
+  f.e.style.transform=`translate(${x-22}px,${y}px) rotate(${Math.cos(m*1.7+f.p)*22}deg) scale(${f.depth})`;
+  f.e.style.visibility=i<5||story>(i-5)/9?'visible':'hidden'});
+ requestAnimationFrame(fly)}
+requestAnimationFrame(fly);
+
+let timers=[];const at=(sec,fn)=>timers.push(setTimeout(fn,sec*1000));
+const TEXT="Bghit ngolik chi haja mn 9elbi chokran 3la kolchi w chokran hit dkhlti lheyati w bdlti fiya bzaf dyal lhwayj\n\nm3ak wlit kanhess b raha makntch kanl9aha w wlit kanstana ghir lwa9t li nhder m3ak fih\n\nntia machi ghir insana 3adia f hyati ntia wahed lhaja zwina li 3tani Allah f wa9t makntch mtw9e3\n\nKanbghik bzaf w kan tmna nb9aw dima m3a b3dyatna\n\nw ma yji nhar nfi9 w nl9ak b3ida 3liya\n\nAllah ykhelik liya w mayhrmnich mnk hit ntia mn ajmal lhwayj li w9e3o liya ...\n\nkanbghiiiiik bzaaaaaaaf ♡";
+let typing;
+function story(){
+ timers.forEach(clearTimeout);timers=[];clearInterval(typing);body.classList.remove('night','beam');
+ ['#env','#msg','#replay'].forEach(s=>$(s).hidden=true);
+ began=performance.now();$('#open').classList.add('gone');$('#ctl').hidden=false;
+ at(8,()=>body.classList.add('beam'));
+ at(11,()=>{body.classList.add('night');body.classList.remove('beam')});
+ at(14,()=>$('#env').hidden=false);
+}
+$('#env').onclick=()=>{const m=$('#msg');let i=0;$('#env').hidden=true;m.hidden=false;m.textContent='';
+ typing=setInterval(()=>{m.textContent=TEXT.slice(0,++i);m.scrollTop=m.scrollHeight;
+  if(i>=TEXT.length){clearInterval(typing);$('#replay').hidden=false}},65)};
+const sync=()=>{$('#pp').textContent=a.paused?'Play':'Pause';$('#mu').textContent=a.muted?'Unmute':'Mute'};
+a.onplay=a.onpause=a.onvolumechange=sync;
+let silent=false;
+$('#start').onclick=async()=>{
+ if(silent)return story();
+ try{await a.play();story()}
+ catch(err){silent=true;$('#help').hidden=false;
+  $('#help').textContent='The song couldn’t play. Put a file named audio.m4a in the same folder as index.html, then reload this page.';
+  $('#start').textContent='Continue without music';$('#start').className='wide';sync()}
+};
+$('#pp').onclick=()=>a.paused?a.play().catch(()=>{}):a.pause();
+$('#mu').onclick=()=>a.muted=!a.muted;
+$('#replay').onclick=()=>{a.currentTime=0;a.play().catch(()=>{});story()};
+
+/* roses + couple */
+const cv=$('#stage'),k=cv.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function sprite(draw){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.translate(48,48);draw(g);return c}
+const rose=sprite(g=>{g.fillStyle='#3f6b45';for(const r of[.6,2.6]){g.save();g.rotate(r);g.beginPath();g.ellipse(34,0,13,7,0,0,7);g.fill();g.restore()}
+ [[30,7,'#9d0b2f'],[22,6,'#c01440'],[15,5,'#d92a52'],[9,4,'#b30f38']].forEach(([r,n,c],j)=>{for(let i=0;i<n;i++){const a=i/n*6.283+j*.6;g.fillStyle=c;g.strokeStyle='#ff8da3aa';g.beginPath();g.arc(Math.cos(a)*r*.5,Math.sin(a)*r*.5,r*.62,0,7);g.fill();g.stroke()}});
+ g.strokeStyle='#ff9db0';g.lineWidth=1.5;g.beginPath();for(let t=0;t<11;t+=.3)g.lineTo(Math.cos(t)*t*.7,Math.sin(t)*t*.7);g.stroke()});
+const petal=sprite(g=>{g.fillStyle='#d8305a';g.beginPath();g.moveTo(0,30);g.bezierCurveTo(-42,0,-22,-36,0,-18);g.bezierCurveTo(22,-36,42,0,0,30);g.fill()});
+const drops=[...Array(44)].map((_,i)=>({x:Math.random(),y:Math.random(),v:rnd(.04,.1),p:rnd(0,7),img:i%3?petal:rose,s:rnd(.22,.55)}));
+function line(c,w,...pts){k.strokeStyle=c;k.lineWidth=w;k.lineCap=k.lineJoin='round';k.beginPath();pts.forEach((p,i)=>i?k.lineTo(...p):k.moveTo(...p));k.stroke()}
+function dot(c,p,r){k.fillStyle=c;k.beginPath();k.arc(p[0],p[1],r,0,7);k.fill()}
+// two-bone limb: returns joint and end
+function limb(c,w,a,b,l,dir){let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;const m=Math.min(d,l*2-1);dx*=m/d;dy*=m/d;
+ const e=[a[0]+dx,a[1]+dy],o=Math.sqrt(l*l-m*m/4)*dir/m,j=[a[0]+dx/2-dy*o,a[1]+dy/2+dx*o];line(c,w,a,j,e);return e}
+const pic=n=>{const i=new Image();i.src=n+'.webp';return i},BOY=[1,2,3,4].map(i=>pic('boy'+i)),GIRL=[1,2,3,4].map(i=>pic('girl'+i)),HUG=pic('hug');
+const PX=.3; // same scale for the three drawings
+function put(img,x,y,rot,alpha,PX=.3){if(!img.naturalWidth||alpha<=0)return;const w=img.naturalWidth*PX,h=img.naturalHeight*PX;
+ k.save();k.globalAlpha=alpha;k.translate(x,y);k.rotate(rot);k.drawImage(img,-w/2,-h,w,h);k.restore()}
+function couple(T){
+ const run=clamp(T/6.2),far=Math.max(cv.clientWidth/2/S,200)+80,meet=ease((T-5.9)/.5);
+ const f=Math.floor(T*9),hop=-Math.abs(Math.sin(T*9*Math.PI/2))*6;
+ const H=cv.clientHeight,W=cv.clientWidth,slope=x=>H*.5*(1-Math.sqrt(1-Math.min(1,(x*S/W)**2)))/S,gap=80+far*(1-run),zoom=1+.16*ease((T-8)/1.6);
+ k.shadowColor='#fff9';k.shadowBlur=12;
+ put(BOY[f%4],-gap,hop+slope(gap),0,1-meet,.54);
+ put(GIRL[(f+2)%4],gap,hop+slope(gap),0,1-meet,.49);
+ put(HUG,0,0,Math.sin(T*1.3)*.012*meet,meet,.3*zoom);
+ k.shadowBlur=0;
+ if(meet>.9)for(let i=0;i<3;i++){const q=(T*.25+i/3)%1;k.globalAlpha=1-q;k.fillStyle='#ff7d99';k.font=18+q*14+'px serif';k.fillText('♥',-6+Math.sin(q*9+i)*30,-315*zoom-q*70);k.globalAlpha=1}
+}
+let S=1,last=0,moon=0;
+function paint(t){
+ const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(devicePixelRatio,2),calm=still.matches,dt=Math.min(.05,(t-last)/1000);last=t;
+ if(cv.width!==(W*d|0)||cv.height!==(H*d|0)){cv.width=W*d;cv.height=H*d}
+ k.setTransform(d,0,0,d,0,0);k.clearRect(0,0,W,H);
+ S=Math.min(W/420,H*.4/320,1.6);const ground=H-Math.max(130,H*.14),T=began?(t-began)/1000:0;
+ moon+=((body.classList.contains('night')?1:0)-moon)*.02;
+ const mx=W/2,my=ground-170*S,R=230*S,on=began?1:0;
+ const disc=(c1,c2,al)=>{if(al<=0)return;k.globalAlpha=al;const m=k.createRadialGradient(mx,my,0,mx,my,R);
+  m.addColorStop(0,c1);m.addColorStop(.6,c1+'dd');m.addColorStop(.63,c2+'40');m.addColorStop(1,c2+'00');dot(m,[mx,my],R)};
+ disc('#f4f1e6','#cdd6ff',on*(1-moon));disc('#ffd6bd','#ff9c94',on*moon);
+ k.globalAlpha=on*.13;[[-55,-50,24],[42,-15,15],[-20,45,18],[60,55,10],[15,-85,9]].forEach(c=>dot('#6d6878',[mx+c[0]*S,my+c[1]*S],c[2]*S));
+ k.globalAlpha=on;k.fillStyle=moon>.5?'#1d0816':'#0e0c14';k.strokeStyle=moon>.5?'#ff9c9466':'#dfe4ff66';k.lineWidth=2;
+ k.beginPath();k.ellipse(W/2,ground+H*.5,W,H*.5,0,0,7);k.fill();k.stroke();k.globalAlpha=1;
+ if(began){k.save();k.translate(W/2,ground+4);k.scale(S,S);couple(calm?20:T);k.restore()}
+ if(body.classList.contains('night'))drops.forEach(o=>{if(!calm){o.y+=o.v*dt*1.4;if(o.y>1.08){o.y=-.08;o.x=Math.random()}}
+  k.save();k.translate(o.x*W+Math.sin(t/900+o.p)*26,o.y*H);k.rotate(o.p+t/1600*(o.p>3.5?1:-1));k.scale(o.s,o.s*(o.img===petal?Math.cos(t/500+o.p):1));k.drawImage(o.img,-48,-48);k.restore()});
+ requestAnimationFrame(paint)}
+requestAnimationFrame(paint);
+</script>
+</body>
+</html>
